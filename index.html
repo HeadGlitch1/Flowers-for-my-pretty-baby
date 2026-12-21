@@ -36,7 +36,7 @@
       inset: 0;
       display: grid;
       place-items: center;
-      background: rgba(5, 5, 5, 0.55);
+      background: rgba(5, 5, 5, 0.65);
       border: 0;
       color: #fff;
       font-size: 1rem;
@@ -45,6 +45,19 @@
       cursor: pointer;
     }
     .overlay.hidden { display: none; }
+    .status {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 12px;
+      font-size: 12px;
+      line-height: 1.35;
+      color: #ffd6e7;
+      background: rgba(0, 0, 0, 0.72);
+      padding: 8px 10px;
+      border-radius: 10px;
+      word-break: break-word;
+    }
     .controls {
       position: absolute;
       left: 12px;
@@ -56,7 +69,7 @@
     }
     .controls button {
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(10, 10, 10, 0.72);
+      background: rgba(10, 10, 10, 0.78);
       color: #fff;
       padding: 8px 14px;
       border-radius: 999px;
@@ -67,9 +80,10 @@
 </head>
 <body>
   <main class="stage">
-    <video id="vid" src="video.mp4" playsinline loop preload="metadata"></video>
-    <audio id="aud" src="song.mp3" loop preload="metadata"></audio>
+    <video id="vid" src="./video.mp4" playsinline webkit-playsinline loop preload="auto"></video>
+    <audio id="aud" src="./song.mp3" loop preload="auto"></audio>
 
+    <div id="status" class="status">Waiting for tap...</div>
     <button id="startBtn" class="overlay" type="button">Tap to play with music</button>
 
     <div class="controls">
@@ -84,35 +98,54 @@
     const startBtn = document.getElementById("startBtn");
     const toggleBtn = document.getElementById("toggleBtn");
     const restartBtn = document.getElementById("restartBtn");
+    const statusEl = document.getElementById("status");
+
+    function describeMediaError(el, label) {
+      if (!el.error) return `${label}: no error code`;
+      const map = {
+        1: "ABORTED",
+        2: "NETWORK",
+        3: "DECODE",
+        4: "SRC_NOT_SUPPORTED"
+      };
+      return `${label} error: ${map[el.error.code] || el.error.code}`;
+    }
+
+    vid.addEventListener("error", () => {
+      statusEl.textContent = describeMediaError(vid, "video.mp4");
+    });
+    aud.addEventListener("error", () => {
+      statusEl.textContent = describeMediaError(aud, "song.mp3");
+    });
 
     async function playBoth() {
-      aud.currentTime = vid.currentTime;
-      await Promise.all([vid.play(), aud.play()]);
-      startBtn.classList.add("hidden");
-      toggleBtn.textContent = "Pause";
+      aud.currentTime = vid.currentTime || 0;
+      const results = await Promise.allSettled([vid.play(), aud.play()]);
+      const msgs = [];
+      if (results[0].status === "rejected") msgs.push(describeMediaError(vid, "video"));
+      if (results[1].status === "rejected") msgs.push(describeMediaError(aud, "audio"));
+
+      if (results[0].status === "fulfilled" || results[1].status === "fulfilled") {
+        startBtn.classList.add("hidden");
+        toggleBtn.textContent = "Pause";
+      }
+      statusEl.textContent = msgs.length ? msgs.join(" | ") : "Playing video + song";
     }
 
     function pauseBoth() {
       vid.pause();
       aud.pause();
       toggleBtn.textContent = "Play";
+      statusEl.textContent = "Paused";
     }
 
-    startBtn.addEventListener("click", () => {
-      playBoth().catch(() => {});
-    });
-
-    toggleBtn.addEventListener("click", () => {
-      if (vid.paused) playBoth().catch(() => {});
-      else pauseBoth();
-    });
-
+    startBtn.addEventListener("click", playBoth);
+    toggleBtn.addEventListener("click", () => (vid.paused && aud.paused ? playBoth() : pauseBoth()));
     restartBtn.addEventListener("click", () => {
       vid.currentTime = 0;
       aud.currentTime = 0;
-      playBoth().catch(() => {});
+      playBoth();
     });
   </script>
 </body>
 </html>
-
