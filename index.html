@@ -1,1 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flowers</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #050505;
+      color: #f5f5f5;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .stage {
+      position: relative;
+      width: min(100%, 460px);
+      aspect-ratio: 9 / 16;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(5, 5, 5, 0.55);
+      border: 0;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+    .overlay.hidden { display: none; }
+    .controls {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .controls button {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(10, 10, 10, 0.72);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <video id="vid" src="video.mp4" playsinline loop preload="metadata"></video>
+    <audio id="aud" src="song.mp3" loop preload="metadata"></audio>
+
+    <button id="startBtn" class="overlay" type="button">Tap to play with music</button>
+
+    <div class="controls">
+      <button id="toggleBtn" type="button">Pause</button>
+      <button id="restartBtn" type="button">Restart</button>
+    </div>
+  </main>
+
+  <script>
+    const vid = document.getElementById("vid");
+    const aud = document.getElementById("aud");
+    const startBtn = document.getElementById("startBtn");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    async function playBoth() {
+      aud.currentTime = vid.currentTime;
+      await Promise.all([vid.play(), aud.play()]);
+      startBtn.classList.add("hidden");
+      toggleBtn.textContent = "Pause";
+    }
+
+    function pauseBoth() {
+      vid.pause();
+      aud.pause();
+      toggleBtn.textContent = "Play";
+    }
+
+    startBtn.addEventListener("click", () => {
+      playBoth().catch(() => {});
+    });
+
+    toggleBtn.addEventListener("click", () => {
+      if (vid.paused) playBoth().catch(() => {});
+      else pauseBoth();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      vid.currentTime = 0;
+      aud.currentTime = 0;
+      playBoth().catch(() => {});
+    });
+  </script>
+</body>
+</html>
 
